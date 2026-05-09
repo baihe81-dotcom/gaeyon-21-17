@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>⚔️ Enhance RPG Lite FIX</title>
+
+<style>
+    body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #0b0c14;
+        font-family: system-ui;
+        color: white;
+    }
+
+    .game {
+        width: 420px;
+        border-radius: 20px;
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.08);
+        overflow: hidden;
+        animation: fade 0.5s ease;
+    }
+
+    @keyframes fade {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .top {
+        padding: 12px;
+        text-align: center;
+        font-weight: bold;
+        background: #7cf7c1;
+        color: black;
+    }
+
+    .status {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px;
+        font-size: 13px;
+    }
+
+    .money {
+        color: #ffd86b;
+        font-weight: bold;
+    }
+
+    .item {
+        text-align: center;
+        padding: 18px;
+    }
+
+    .sword {
+        font-size: 70px;
+    }
+
+    .level {
+        font-size: 26px;
+        color: #7cf7c1;
+    }
+
+    /* 🧠 버튼 가격 포함 구조 */
+    .buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        padding: 12px;
+    }
+
+    button {
+        padding: 10px;
+        border: none;
+        border-radius: 10px;
+        font-weight: bold;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+    .up { background: #7cf7c1; }
+    .sell { background: #ffd86b; }
+    .buff { background: #6ecbff; }
+    .risk { background: #ff6b6b; }
+
+    .trash {
+        text-align: center;
+        font-size: 40px;
+        cursor: pointer;
+        margin: 6px 0;
+        user-select: none;
+    }
+
+    .log {
+        padding: 10px;
+        font-size: 12px;
+        opacity: 0.8;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+    <div class="top">⚔️ LITE FIX RPG</div>
+
+    <div class="status">
+        <div>PLAYER</div>
+        <div class="money" id="money">💰 100</div>
+    </div>
+
+    <div class="item">
+        <div class="sword">⚔️</div>
+        <div class="level" id="level">+0</div>
+    </div>
+
+    <!-- 💰 버튼 가격 표시 복구 -->
+    <div class="buttons">
+        <button class="up" id="upBtn" onclick="upgrade()">강화 (-15💰)</button>
+        <button class="sell" id="sellBtn" onclick="sell()">판매 (+0💰)</button>
+        <button class="buff" id="buffBtn" onclick="buff()">확률업 (-30💰)</button>
+        <button class="risk" onclick="risk()">위험 (-80💰)</button>
+    </div>
+
+    <!-- 🗑️ 쓰레기통 복구 -->
+    <div class="trash" onclick="getMoney()">🗑️ +1💰</div>
+
+    <div class="log" id="log">Ready</div>
+
+</div>
+
+<script>
+    let money = 100;
+    let level = 0;
+
+    let buffRate = 0;
+    let buffCost = 30;
+
+    function getCost() {
+        return Math.floor(15 + level * 12);
+    }
+
+    function getSuccessRate() {
+        return Math.max(0.1, 1 - level * 0.035 + buffRate);
+    }
+
+    function upgrade() {
+        let cost = getCost();
+        if (money < cost) return log("💸 부족");
+
+        money -= cost;
+
+        if (Math.random() < 0.03) {
+            level = 0;
+            log("💥 파괴");
+        }
+        else if (Math.random() < getSuccessRate()) {
+            level++;
+            log("✨ 성공");
+        } else {
+            log("❌ 실패");
+        }
+
+        update();
+    }
+
+    function sell() {
+        if (level === 0) return log("🪨 없음");
+
+        let value = level * 30 + level * level * 10;
+        money += value;
+
+        log("💰 +" + value);
+
+        level = 0;
+        update();
+    }
+
+    function buff() {
+        if (money < buffCost) return log("💸 부족");
+
+        money -= buffCost;
+        buffRate += 0.08;
+        buffCost = Math.floor(buffCost * 1.7);
+
+        log("📈 확률 증가");
+
+        update();
+    }
+
+    function risk() {
+        if (money < 80) return log("💸 부족");
+
+        money -= 80;
+
+        if (Math.random() < 0.5) {
+            let gain = 3 + Math.floor(Math.random() * 3);
+            level += gain;
+            log("🔥 +" + gain);
+        } else {
+            level = 0;
+            log("💀 파괴");
+        }
+
+        update();
+    }
+
+    function getMoney() {
+        money += 1;
+        log("+1💰");
+        update();
+    }
+
+    function update() {
+        document.getElementById("money").innerText = "💰 " + money;
+        document.getElementById("level").innerText = "+" + level;
+
+        document.getElementById("upBtn").innerText =
+            "강화 (-" + getCost() + "💰)";
+
+        let sellValue = level === 0 ? 0 : (level * 30 + level * level * 10);
+        document.getElementById("sellBtn").innerText =
+            "판매 (+" + sellValue + "💰)";
+
+        document.getElementById("buffBtn").innerText =
+            "확률업 (-" + buffCost + "💰)";
+    }
+
+    function log(msg) {
+        document.getElementById("log").innerText = msg;
+    }
+</script>
+
+</body>
+</html>
